@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use crate::AnalysedFilePath;
-use crate::KorpMono;
 use crate::Category;
+use crate::KorpMono;
 use crate::NotCategoryError;
 
 /// The path to a korp mono xml file.
@@ -51,8 +51,14 @@ impl From<AnalysedFilePath> for KorpMonoFilePath {
     /// of the actual path to the file, it replaces `analysed` with `korp_mono`, i.e.
     /// it goes from `/some/directory/root/corpus-xxx/analysed/whatever/file.xml`
     /// to `/some/directory/root/corpus-xxx/korp_mono/whatever/file.xml`.
+    ///
+    /// The korp_mono file is always xml, so an analysed `file.jsonl` becomes
+    /// `korp_mono/…/file.xml`.
     fn from(v: AnalysedFilePath) -> KorpMonoFilePath {
-        let AnalysedFilePath { analysed, file } = v;
+        let AnalysedFilePath { analysed, mut file } = v;
+        if file.extension().is_some_and(|ext| ext == "jsonl") {
+            file.set_extension("xml");
+        }
         analysed.into_korp_mono().with_file(file)
     }
 }

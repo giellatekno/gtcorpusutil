@@ -41,23 +41,28 @@ impl Converted {
     // instead of take it as a reference, so that the flat_map() call doesn't
     // think that the closure is returning a dangling reference (which it isnt,
     // because it doesn't return any references to self)
-    pub fn files(&self) -> impl Iterator<Item = ConvertedFilePath> {
-        // anders: sad. has to allocate 2 paths, one to give the root to find_xml_files(),
-        // and once to strip that prefix, to retrieve the module and inner file path.
+    pub fn files(&self) -> impl Iterator<Item = walkdir::Result<ConvertedFilePath>> {
         let converted_path = self.to_path_buf();
-        crate::find_xml_files(self.to_path_buf()).map(move |entry| {
-            let file = entry.path().strip_prefix(&converted_path)
+        crate::find_files(&converted_path).map(move |entry| {
+            let entry = entry?;
+            let file = entry
+                .path()
+                .strip_prefix(&converted_path)
                 .expect("absolute paths from walkdir are subpaths of the input path");
-            self.with_file(file)
+            Ok(self.with_file(file))
         })
     }
 
     pub fn into_analysed(self) -> Analysed {
-        Analysed { corpus: self.corpus }
+        Analysed {
+            corpus: self.corpus,
+        }
     }
 
     pub fn to_analysed(&self) -> Analysed {
-        Analysed { corpus: self.corpus.clone() }
+        Analysed {
+            corpus: self.corpus.clone(),
+        }
     }
 }
 

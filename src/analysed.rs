@@ -3,10 +3,11 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use crate::utils::is_corpusdir_name;
 use crate::AnalysedFilePath;
 use crate::Corpus;
 use crate::KorpMono;
+use crate::analysed_file_path::Format;
+use crate::utils::is_corpusdir_name;
 
 /// The `analysed/` subdirectory of a corpus directory. Used primarily for
 /// its `files()` method to iterate over all analysed xml files.
@@ -44,17 +45,40 @@ impl Analysed {
         }
     }
 
-    /// An iterator over all the xml files in this `analysed` directory.
-    pub fn files(&self) -> impl Iterator<Item = AnalysedFilePath> {
+    /// An iterator over all the xml **and** jsonl files in this `analysed` directory.
+    pub fn files(&self) -> impl Iterator<Item = walkdir::Result<AnalysedFilePath>> {
         let p = self.to_path_buf();
-        crate::find_xml_files(self.to_path_buf()).map(move |entry| {
-            let file = entry.path().strip_prefix(&p)
+        crate::find_files(&p).map(move |entry| {
+            let entry = entry?;
+            let file = entry
+                .path()
+                .strip_prefix(&p)
                 .expect("absolute path of entry is a subpath of input path");
-            self.with_file(file)
+            Ok(self.with_file(file))
+        })
+    }
+
+    /// An iterator over all the jsonl files (no xml files) in this `analysed` directory.
+    pub fn jsonl_files(&self) -> impl Iterator<Item = walkdir::Result<AnalysedFilePath>> {
+        self.files_of_format(Format::Jsonl)
+    }
+
+    /// An iterator over all the xml files (no jsonl files) in this `analysed` directory.
+    pub fn xml_files(&self) -> impl Iterator<Item = walkdir::Result<AnalysedFilePath>> {
+        self.files_of_format(Format::Xml)
+    }
+
+    /// All files of the given format. Errors are always kept.
+    fn files_of_format(
+        &self,
+        format: Format,
+    ) -> impl Iterator<Item = walkdir::Result<AnalysedFilePath>> {
+        self.files().filter(move |file| match file {
+            Ok(file) => file.format() == format,
+            Err(_) => true,
         })
     }
 }
-
 
 /// Is this path inside the analysed/ directory of a corpus-xxx folder?
 /// We scan from the start of the path, and if we find 'corpus-xxx/analysed',

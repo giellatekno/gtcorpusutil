@@ -58,7 +58,7 @@ impl Module {
                 "converted" => Some((Module::StableConverted, it.as_path())),
                 "tmx" => Some((Module::StableTmx, it.as_path())),
                 _ => None,
-            }
+            },
             _ => None,
         }
     }
@@ -125,13 +125,13 @@ impl AsRef<Path> for Module {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
     use super::Module;
+    use std::path::Path;
 
     #[test]
     fn strip_module() {
         match Module::path_strip_module_prefix(Path::new("analysed/foo/bar/baz.xml")) {
-            Some((Module::Analysed, path)) if path == Path::new("foo/bar/baz.xml") => {},
+            Some((Module::Analysed, path)) if path == Path::new("foo/bar/baz.xml") => {}
             Some(_) | None => panic!("incorrect"),
         }
     }

@@ -81,7 +81,6 @@ pub mod korp_mono_document;
 mod korp_mono_file_path;
 mod module;
 mod parse_year;
-mod remove_ats;
 mod root;
 pub mod text;
 pub mod utils;
@@ -89,16 +88,15 @@ pub mod utils;
 use std::path::{Path, PathBuf};
 
 // public exports
-pub use crate::analysed::{Analysed};
-pub use crate::analysed_file_path::AnalysedFilePath;
+pub use crate::analysed::Analysed;
 pub use crate::analysed_document::AnalysedDocument;
 pub use crate::analysed_document::NewAnalysedDocumentError;
+pub use crate::analysed_file_path::AnalysedFilePath;
+pub use crate::analysed_file_path::Format;
 pub use crate::category::{Category, NotCategoryError};
 pub use crate::converted::Converted;
 pub use crate::converted_document::ConvertedDocument;
 pub use crate::converted_file_path::ConvertedFilePath;
-pub use crate::korp_mono_document::KorpMonoDocument;
-pub use crate::korp_mono_document::NewKorpMonoDocumentError;
 pub use crate::corpus::Corpus;
 pub use crate::corpus::CorpusBuilder;
 pub use crate::corpus_name::CorpusName;
@@ -106,11 +104,12 @@ pub use crate::corpus_name::CorpusNameVisibility;
 pub use crate::corpus_name::FromPathComponentError;
 pub use crate::corpus_name::NotCorpusNameError;
 pub use crate::korp_mono::KorpMono;
+pub use crate::korp_mono_document::KorpMonoDocument;
+pub use crate::korp_mono_document::NewKorpMonoDocumentError;
 pub use crate::korp_mono_file_path::KorpMonoFilePath;
 pub use crate::module::InvalidModuleError;
 pub use crate::module::Module;
 pub use crate::parse_year::parse_year;
-pub use crate::remove_ats::remove_ats;
 pub use crate::root::Root;
 pub use crate::text::Paragraph;
 
@@ -121,19 +120,41 @@ pub fn strip<'a>(string: &'a str, substr: &str) -> Option<&'a str> {
 }
 
 /// Recursively iterate the directory given by `path`, and yield
-/// all .xml files as `walkdir::DirEntry`.
-pub fn find_xml_files<P: AsRef<std::path::Path>>(path: P) -> impl Iterator<Item = walkdir::DirEntry> {
-    walkdir::WalkDir::new(path)
-        .into_iter()
-        .flatten() // ignore errors
-        .filter(move |entry| entry.file_type().is_file())
-        .filter(move |entry| {
-            entry
-                .file_name()
-                .to_str()
-                .expect("all file names are utf-8")
-                .ends_with(".xml")
-        })
+/// all .xml and .jsonl files as `walkdir::DirEntry`. Errors from walkdir
+/// (unreadable directories, etc) are yielded, not skipped.
+///
+/// The return type is the named type [`FindFiles`] instead of an
+/// `impl Iterator`, on purpose: in edition 2024, an `impl Trait` return type
+/// captures every generic parameter in scope, so with `P = &PathBuf` the
+/// iterator would count as borrowing from the caller's `PathBuf`, even though
+/// `WalkDir::new()` copies the path. `FindFiles` doesn't mention `P`, so
+/// it borrows nothing.
+pub fn find_files<P: AsRef<Path>>(path: P) -> FindFiles {
+    FindFiles(walkdir::WalkDir::new(path).into_iter())
+}
+
+/// Iterator returned by [`find_files`].
+pub struct FindFiles(walkdir::IntoIter);
+
+impl Iterator for FindFiles {
+    type Item = walkdir::Result<walkdir::DirEntry>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            match self.0.next()? {
+                Ok(entry) => {
+                    if !entry.file_type().is_file() {
+                        continue;
+                    }
+                    let name = entry.file_name().as_encoded_bytes();
+                    if name.ends_with(b".xml") || name.ends_with(b".jsonl") {
+                        return Some(Ok(entry));
+                    }
+                }
+                Err(e) => return Some(Err(e)),
+            }
+        }
+    }
 }
 
 pub fn path_rel2abs_with_cwd<P: AsRef<Path>>(path: P) -> Result<PathBuf, std::io::Error> {

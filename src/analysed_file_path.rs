@@ -1,10 +1,24 @@
 use std::path::PathBuf;
 
 use crate::Analysed;
+use crate::Category;
 use crate::Corpus;
 use crate::CorpusName;
-use crate::Category;
 use crate::NotCategoryError;
+
+/// The format of an analysed file. Either the old xml format, with giellacg
+/// inside, called Xml here in the enum. Or the newer jsonl.
+/// NOTE: I think it's fine to keep this here. It should only be a thing for
+/// analysed files (files in the analysed dir), that they can be of either format.
+/// The files in converted/ are all .xml, and in korp_mono are all .vrt (or
+/// possibly still xml? TODO needs to be checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    /// Json objects in every line.
+    Jsonl,
+    /// Xml, with analysis text as giella-cg format in the `<body>`.
+    Xml,
+}
 
 /// Represents the path to an analysed document, that is, a specific xml file.
 /// Think of it as storing e.g.
@@ -40,8 +54,24 @@ impl AnalysedFilePath {
     }
 
     /// Read the contents of this file.
-    pub fn read_to_string(&self) -> Result<String, std::io::Error> {
+    pub fn read_to_string(&self) -> std::io::Result<String> {
         std::fs::read_to_string(self.to_path_buf())
+    }
+
+    /// Open the file for reading.
+    pub fn open(&self) -> std::io::Result<std::fs::File> {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .open(self.to_path_buf())
+    }
+
+    /// Which format is this file, jsonl, or giellacg-text format.
+    pub fn format(&self) -> Format {
+        match self.file.as_os_str().as_encoded_bytes() {
+            [_name @ .., b'.', b'j', b's', b'o', b'n', b'l'] => Format::Jsonl,
+            [_name @ .., b'.', b'x', b'm', b'l'] => Format::Xml,
+            _ => panic!("analysed file should always end with either .xml or .jsonl"),
+        }
     }
 
     /// Get the category of this file.
@@ -102,9 +132,18 @@ impl AnalysedFilePathBuilder {
     }
 
     pub fn build(mut self) -> Result<AnalysedFilePath, AnalysedFilePathBuildError> {
-        let root = self.root.take().ok_or(AnalysedFilePathBuildError::MissingRoot)?;
-        let corpus_name = self.corpus_name.take().ok_or(AnalysedFilePathBuildError::MissingCorpusName)?;
-        let file = self.file.take().ok_or(AnalysedFilePathBuildError::MissingFile)?;
+        let root = self
+            .root
+            .take()
+            .ok_or(AnalysedFilePathBuildError::MissingRoot)?;
+        let corpus_name = self
+            .corpus_name
+            .take()
+            .ok_or(AnalysedFilePathBuildError::MissingCorpusName)?;
+        let file = self
+            .file
+            .take()
+            .ok_or(AnalysedFilePathBuildError::MissingFile)?;
         let analysed = Corpus::builder()
             .root_pathbuf(root)
             .corpus_name(corpus_name)

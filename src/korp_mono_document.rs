@@ -73,15 +73,13 @@ impl<'a> KorpMonoDocument<'a> {
     }
 
     pub fn sentences(&'a self) -> impl Iterator<Item = Sentence<'a>> {
-        self.0.descendants()
+        self.0
+            .descendants()
             .filter(|node| node.has_tag_name("sentence"))
             .map(|des| {
                 let id = des.attribute("id").map(|id| id.parse().unwrap());
                 let content = des.text().unwrap_or("");
-                Sentence {
-                    id,
-                    content,
-                }
+                Sentence { id, content }
             })
     }
 }

@@ -145,7 +145,7 @@ pub fn tag_name_equals(tag_name: &str) -> impl FnMut(&roxmltree::Node<'_, '_>) -
 // fn rewrite(html: &str) -> String {
 //     use lol_html::html_content::{ContentType, Element};
 //     use lol_html::{RewriteStrSettings, element};
-// 
+//
 //     let settings = RewriteStrSettings {
 //         element_content_handlers: vec![element!("*", |el: &mut Element| {
 //             // Insert the paragraph symbol before the ending </p> tag
@@ -157,7 +157,7 @@ pub fn tag_name_equals(tag_name: &str) -> impl FnMut(&roxmltree::Node<'_, '_>) -
 //                     Ok(())
 //                 }));
 //             }
-// 
+//
 //             // We just want the text content of the elements, so this
 //             // function is perfect!
 //             el.remove_and_keep_content();
@@ -165,7 +165,7 @@ pub fn tag_name_equals(tag_name: &str) -> impl FnMut(&roxmltree::Node<'_, '_>) -
 //         })],
 //         ..RewriteStrSettings::new()
 //     };
-// 
+//
 //     lol_html::rewrite_str(html, settings).unwrap()
 // }
 

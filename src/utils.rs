@@ -83,7 +83,7 @@ pub fn is_corpusdir_name(component: &std::path::Component) -> bool {
 #[cfg(test)]
 mod tests {
     use super::is_corpusdir_name;
-    use std::path::{PathBuf};
+    use std::path::PathBuf;
 
     #[test]
     fn rejects_too_short() {

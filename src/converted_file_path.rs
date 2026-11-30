@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use crate::Converted;
 use crate::AnalysedFilePath;
+use crate::Converted;
 use crate::{Category, NotCategoryError};
 
 /// The path to a file in the converted module.
@@ -104,4 +104,3 @@ pub enum ReadConvertedFileError {
     #[error("Could not parse xml of content: {0}")]
     ParseXml(#[from] roxmltree::Error),
 }
-

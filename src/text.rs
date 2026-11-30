@@ -212,8 +212,14 @@ mod tests {
     #[test]
     fn ccat_format_ends_paragraphs_with_pilcrow() {
         let ps = [
-            Paragraph { text: "a".into(), kind: None },
-            Paragraph { text: "b\nc".into(), kind: Some("title".into()) },
+            Paragraph {
+                text: "a".into(),
+                kind: None,
+            },
+            Paragraph {
+                text: "b\nc".into(),
+                kind: Some("title".into()),
+            },
         ];
         assert_eq!(ccat_format(&ps), "a ¶\nb\nc ¶\n");
     }

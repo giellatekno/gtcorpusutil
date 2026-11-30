@@ -29,12 +29,15 @@ impl KorpMono {
     }
 
     /// An iterator over all the xml files in this `korp_mono/` directory.
-    pub fn files(&self) -> impl Iterator<Item = KorpMonoFilePath> {
+    pub fn files(&self) -> impl Iterator<Item = walkdir::Result<KorpMonoFilePath>> {
         let p = self.to_path_buf();
-        crate::find_xml_files(self.to_path_buf()).map(move |entry| {
-            let file = entry.path().strip_prefix(&p)
+        crate::find_files(&p).map(move |entry| {
+            let entry = entry?;
+            let file = entry
+                .path()
+                .strip_prefix(&p)
                 .expect("absolute path of entry is a subpath of input path");
-            self.with_file(file)
+            Ok(self.with_file(file))
         })
     }
 }
@@ -46,5 +49,4 @@ impl From<Corpus> for KorpMono {
 }
 
 #[cfg(test)]
-mod tests {
-}
+mod tests {}
