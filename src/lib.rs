@@ -62,6 +62,11 @@
 //! [`Analysed`], [`Converted`], and [`KorpMono`] corresponds to the different
 //! sections of a corpora.
 //!
+//! ## Header
+//!
+//! [`Header`] is the `<header>` of a converted or analysed document, as
+//! types that follow the DTD in CorpusTools.
+//!
 //! ## ...FilePath
 //!
 //! [`AnalysedFilePath`], [`ConvertedFilePath`], and [`KorpMonoFilePath`] represents
@@ -76,6 +81,7 @@ mod converted_document;
 mod converted_file_path;
 mod corpus;
 mod corpus_name;
+pub mod header;
 mod korp_mono;
 pub mod korp_mono_document;
 mod korp_mono_file_path;
@@ -103,6 +109,7 @@ pub use crate::corpus_name::CorpusName;
 pub use crate::corpus_name::CorpusNameVisibility;
 pub use crate::corpus_name::FromPathComponentError;
 pub use crate::corpus_name::NotCorpusNameError;
+pub use crate::header::{Header, HeaderError};
 pub use crate::korp_mono::KorpMono;
 pub use crate::korp_mono_document::KorpMonoDocument;
 pub use crate::korp_mono_document::NewKorpMonoDocumentError;
